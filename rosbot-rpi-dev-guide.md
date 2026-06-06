@@ -187,6 +187,35 @@ python3 -c "import serial; s=serial.Serial('/dev/serial0', 9600); print(s.read(1
 
 ---
 
+## GitHub 푸시
+
+### 최초 설정 (1회)
+
+```bash
+# git 저장소 초기화
+git init
+git config user.email "popkim71@gmail.com"
+git config user.name "pi"
+
+# PAT 저장 (이후 자동 인증)
+git config --global credential.helper store
+echo "https://popkim71:<PAT>@github.com" > ~/.git-credentials
+chmod 600 ~/.git-credentials
+
+# remote 추가
+git remote add origin https://github.com/popkim71/servo-control-aduino.git
+```
+
+### 커밋 & 푸시
+
+```bash
+git add 파일명
+git commit -m "커밋 메시지"
+git push -u origin master
+```
+
+---
+
 ## 현재 환경 상태 (설정 완료 기준)
 
 | 항목 | 상태 |
