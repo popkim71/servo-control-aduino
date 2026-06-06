@@ -1,0 +1,17 @@
+# 시스템 및 설정 파일
+.Xauthority
+.bash_history
+.bash_logout
+.bashrc
+.profile
+.sudo_as_admin_successful
+.xsession-errors
+.xsession-errors.old
+.claude.json
+.cache/
+.config/
+.local/
+.arduino15/
+.claude/
+.codex/
+bin/
