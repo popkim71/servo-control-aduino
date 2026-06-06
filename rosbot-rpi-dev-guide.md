@@ -187,6 +187,131 @@ python3 -c "import serial; s=serial.Serial('/dev/serial0', 9600); print(s.read(1
 
 ---
 
+## I2C 음성인식 센서 (DFRobot DF2301Q)
+
+### 센서 사양
+
+| 항목 | 내용 |
+|------|------|
+| 제품명 | DFRobot Gravity Offline Language Self Learning Voice Recognition Sensor |
+| 통신 방식 | I2C / UART |
+| I2C 주소 | 0x64 |
+| 내장 명령어 | 고정 121개, 커스텀 17개 |
+| 라이브러리 | DFRobot_DF2301Q v1.0.0 |
+
+### 라이브러리 설치
+
+```bash
+arduino-cli lib install "DFRobot_DF2301Q"
+```
+
+### I2C 연결 확인
+
+```bash
+# I2C 장치 스캔 (0x64 표시되면 정상)
+```
+
+`I2CScan/I2CScan.ino`:
+```cpp
+#include <Wire.h>
+
+void setup() {
+  Wire.begin();
+  Serial.begin(9600);
+  Serial.println("I2C Scanner");
+
+  for (byte addr = 1; addr < 127; addr++) {
+    Wire.beginTransmission(addr);
+    byte err = Wire.endTransmission();
+    if (err == 0) {
+      Serial.print("Found device at 0x");
+      if (addr < 16) Serial.print("0");
+      Serial.println(addr, HEX);
+    }
+  }
+  Serial.println("Done.");
+}
+
+void loop() {}
+```
+
+정상 출력:
+```
+I2C Scanner
+Found device at 0x64
+Done.
+```
+
+### 음성인식 테스트 스케치
+
+`VoiceTest/VoiceTest.ino`:
+```cpp
+#include "DFRobot_DF2301Q.h"
+
+DFRobot_DF2301Q_I2C DF2301Q;
+
+void setup() {
+  Serial.begin(115200);
+
+  while (!DF2301Q.begin()) {
+    Serial.println("Device not found, check connection...");
+    delay(3000);
+  }
+  Serial.println("DF2301Q connected!");
+
+  DF2301Q.setVolume(5);       // 볼륨 1~7
+  DF2301Q.setMuteMode(0);     // 0: 소리 켜기, 1: 음소거
+  DF2301Q.setWakeTime(20);    // 웨이크업 유지 시간 (초)
+
+  uint8_t wakeTime = DF2301Q.getWakeTime();
+  Serial.print("WakeTime = ");
+  Serial.println(wakeTime);
+
+  DF2301Q.playByCMDID(1);     // 웨이크업 응답음 재생
+}
+
+void loop() {
+  uint8_t CMDID = DF2301Q.getCMDID();
+  if (CMDID != 0) {
+    Serial.print("Command detected! CMDID = ");
+    Serial.println(CMDID);
+  }
+  delay(500);
+}
+```
+
+컴파일 및 업로드:
+```bash
+arduino-cli compile --fqbn arduino:avr:uno VoiceTest/
+arduino-cli upload -p /dev/ttyUSB0 --fqbn arduino:avr:uno VoiceTest/
+```
+
+시리얼 모니터 (baud rate 115200):
+```bash
+stty -F /dev/ttyUSB0 115200 raw && cat /dev/ttyUSB0
+```
+
+정상 출력 예시:
+```
+DF2301Q connected!
+WakeTime = 20
+Playing wake-up response...
+Command detected! CMDID = 93
+```
+
+### 주요 API
+
+| 함수 | 설명 |
+|------|------|
+| `DF2301Q.begin()` | 센서 초기화 (I2C 0x64) |
+| `DF2301Q.getCMDID()` | 인식된 명령어 ID 반환 (없으면 0) |
+| `DF2301Q.playByCMDID(id)` | ID에 해당하는 응답 음성 재생 |
+| `DF2301Q.setVolume(1~7)` | 볼륨 설정 |
+| `DF2301Q.setMuteMode(0/1)` | 음소거 설정 |
+| `DF2301Q.setWakeTime(초)` | 웨이크업 유지 시간 설정 |
+
+---
+
 ## GitHub 푸시
 
 ### 최초 설정 (1회)
