@@ -312,6 +312,121 @@ Command detected! CMDID = 93
 
 ---
 
+## 서보 모터 테스트
+
+### 사양 및 핀
+
+| 항목 | 내용 |
+|------|------|
+| 채널 수 | 10채널 |
+| 사용 가능 핀 | 4, 7, 8, 11, 12, 13 (3핀 헤더: Signal / VCC / GND) |
+| 라이브러리 | Servo v1.3.0 |
+
+라이브러리 설치:
+```bash
+arduino-cli lib install "Servo"
+```
+
+### 테스트 스케치
+
+`ServoTest/ServoTest.ino`:
+```cpp
+#include <Servo.h>
+
+Servo myServo;
+const int SERVO_PIN = 4;
+
+void setup() {
+  Serial.begin(9600);
+  myServo.attach(SERVO_PIN);
+  Serial.println("Servo Test Start");
+  Serial.println("Commands: 0~180 (angle), s (sweep)");
+}
+
+void loop() {
+  if (Serial.available()) {
+    String input = Serial.readStringUntil('\n');
+    input.trim();
+
+    if (input == "s") {
+      Serial.println("Sweeping 0 -> 180 -> 0");
+      for (int angle = 0; angle <= 180; angle += 5) {
+        myServo.write(angle);
+        delay(30);
+      }
+      for (int angle = 180; angle >= 0; angle -= 5) {
+        myServo.write(angle);
+        delay(30);
+      }
+      Serial.println("Sweep done");
+    } else {
+      int angle = input.toInt();
+      if (angle >= 0 && angle <= 180) {
+        myServo.write(angle);
+        Serial.print("Moved to ");
+        Serial.print(angle);
+        Serial.println(" degrees");
+      } else {
+        Serial.println("Invalid: enter 0~180 or 's' for sweep");
+      }
+    }
+  }
+}
+```
+
+컴파일 및 업로드:
+```bash
+arduino-cli compile --fqbn arduino:avr:uno ServoTest/
+arduino-cli upload -p /dev/ttyUSB0 --fqbn arduino:avr:uno ServoTest/
+```
+
+### Python으로 각도 제어
+
+```python
+import serial, time
+
+ser = serial.Serial()
+ser.port = '/dev/ttyUSB0'   # 포트는 ls /dev/ttyUSB* 로 확인
+ser.baudrate = 9600
+ser.timeout = 2
+ser.dtr = False              # 포트 오픈 시 Arduino 리셋 방지
+ser.open()
+
+time.sleep(1)
+ser.reset_input_buffer()
+
+def move(angle, wait=1.2):
+    ser.write(f"{angle}\n".encode())
+    time.sleep(wait)
+    resp = b""
+    while ser.in_waiting:
+        resp += ser.read(ser.in_waiting)
+        time.sleep(0.05)
+    print(f"[{angle}도] => {resp.decode(errors='ignore').strip()}")
+
+move(0)
+move(90)
+move(180)
+move(90)
+
+ser.close()
+```
+
+### 테스트 결과
+
+| 명령 | 결과 |
+|------|------|
+| 0도 | 성공 |
+| 45도 | 성공 |
+| 90도 | 성공 |
+| 135도 | 성공 |
+| 180도 | 성공 |
+| Sweep (0↔180) | USB 전류 부족 시 리셋 발생 → 외부 전원(6~12V) 연결로 해결 |
+
+> **주의:** Sweep처럼 서보가 연속으로 움직일 때 전류가 급증해 USB 전원만으로 CH340이 리셋될 수 있습니다. 보드의 외부 전원 단자(6~12V)에 어댑터를 연결하면 안정적으로 동작합니다.
+
+---
+
 ## GitHub 푸시
 
 ### 최초 설정 (1회)
